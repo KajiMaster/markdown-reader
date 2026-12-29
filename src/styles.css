@@ -1,7 +1,7 @@
 :root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  color: #0f0f0f;
-  background-color: #f6f6f6;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background-color: var(--page);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -29,22 +29,7 @@ body {
   zoom: var(--zoom, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #f6f6f6;
-    background-color: #2f2f2f;
-  }
-}
-
-/* @claude comments. Light only, to match Crepe's classic (light) editor theme. */
-:root {
-  --comment: #b7791f;
-  --comment-bg: rgba(236, 201, 75, 0.14);
-  --panel-bg: #fbfbfa;
-  --panel-border: #e2e2df;
-  --muted: #6b6b68;
-  --ink: #1f1f1d;
-}
+/* Colours and fonts live in theme.css. */
 
 /* Marker lines exist in the document but take no space. */
 .md-marker-line {
@@ -188,7 +173,7 @@ body {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow);
 }
 
 #comment-box textarea {
@@ -222,7 +207,7 @@ body {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow);
 }
 
 .msg-thinking {
@@ -231,7 +216,7 @@ body {
 }
 
 .msg-error {
-  color: #b42318;
+  color: var(--danger);
 }
 
 #comments .thread-ask {
@@ -387,7 +372,6 @@ body {
   }
 
   :root {
-    color: #0f0f0f;
     background-color: #ffffff;
   }
 

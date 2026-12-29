@@ -14,7 +14,8 @@ import { placeholder } from "@milkdown/crepe/feature/placeholder";
 import { table } from "@milkdown/crepe/feature/table";
 import { toolbar } from "@milkdown/crepe/feature/toolbar";
 import { languages } from "@codemirror/language-data";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { syntaxHighlighting } from "@codemirror/language";
+import { classHighlighter } from "@lezer/highlight";
 import { editorViewCtx, parserCtx } from "@milkdown/kit/core";
 import { getVersion } from "@tauri-apps/api/app";
 import "@milkdown/crepe/theme/common/prosemirror.css";
@@ -28,7 +29,9 @@ import "@milkdown/crepe/theme/common/list-item.css";
 import "@milkdown/crepe/theme/common/placeholder.css";
 import "@milkdown/crepe/theme/common/toolbar.css";
 import "@milkdown/crepe/theme/common/table.css";
-import "@milkdown/crepe/theme/classic.css";
+import "@fontsource-variable/literata/wght.css";
+import "@fontsource-variable/literata/wght-italic.css";
+import "./theme.css";
 import { normalizeForSave } from "./md";
 import { windowTitle } from "./title";
 import { classifyHref, headingSlugs, htmlAnchorId } from "./links";
@@ -98,7 +101,8 @@ async function loadDocument(content: string, path: string | null): Promise<void>
     .addFeature(blockEdit)
     .addFeature(placeholder)
     .addFeature(toolbar)
-    .addFeature(codeMirror, { theme: oneDark, languages })
+    // Class-based highlighting: theme.css colours the tokens, so code follows light/dark.
+    .addFeature(codeMirror, { theme: syntaxHighlighting(classHighlighter), languages })
     .addFeature(table);
   crepe.editor.use([commentChipView, commentHighlight, commentAffordance]);
   crepe.on((listener) => {

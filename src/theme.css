@@ -1,0 +1,284 @@
+/* md-read's one theme: colours for light and dark, and the reading typography.
+   Replaces Crepe's stock theme file; the --crepe-* names are the ones its widgets read. */
+
+:root {
+  color-scheme: light dark;
+
+  --font-reading: "Literata Variable", Georgia, Cambria, "Times New Roman", serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  --font-code: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  /* One body line. List markers are sized from it so they sit on the first line. */
+  --line: 1.6;
+
+  --page: #fffdfb;
+  --ink: #1f1b16;
+  --muted: #6b6257;
+  --panel-bg: #fbf6f0;
+  --panel-border: #e6dccf;
+  --comment: #9a6510;
+  --comment-bg: rgba(214, 158, 46, 0.16);
+  --danger: #b42318;
+  --shadow: 0 4px 16px rgba(60, 40, 10, 0.14);
+
+  --tok-keyword: #8f3a8c;
+  --tok-string: #3f6b1e;
+  --tok-number: #9a4d00;
+  --tok-comment: #8a7f72;
+  --tok-name: #1f5f8b;
+  --tok-type: #7a5200;
+}
+
+.milkdown {
+  --crepe-color-background: var(--page);
+  --crepe-color-on-background: var(--ink);
+  --crepe-color-surface: #fbf4ec;
+  --crepe-color-surface-low: #f6ecdf;
+  --crepe-color-on-surface: #201b13;
+  --crepe-color-on-surface-variant: #4f4539;
+  --crepe-color-outline: #817567;
+  --crepe-color-primary: #805610;
+  --crepe-color-secondary: #fbdebc;
+  --crepe-color-on-secondary: #271904;
+  --crepe-color-inverse: #362f27;
+  --crepe-color-on-inverse: #fcefe2;
+  --crepe-color-inline-code: #9c3a14;
+  --crepe-color-error: #ba1a1a;
+  --crepe-color-hover: #f9ecdf;
+  --crepe-color-selected: #ede0d4;
+  --crepe-color-inline-area: #e4d8cc;
+
+  --crepe-base-font-size: 17px;
+  --crepe-font-title: var(--font-reading);
+  --crepe-font-default: var(--font-ui);
+  --crepe-font-code: var(--font-code);
+
+  --crepe-shadow-1: 0 1px 3px rgba(60, 40, 10, 0.2);
+  --crepe-shadow-2: 0 4px 14px rgba(60, 40, 10, 0.2);
+}
+
+/* `screen` keeps printing on the light palette whatever the desktop is set to. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --page: #1c1915;
+    --ink: #e9e0d6;
+    --muted: #a3978a;
+    --panel-bg: #24201b;
+    --panel-border: #3a332b;
+    --comment: #e6b15f;
+    --comment-bg: rgba(230, 177, 95, 0.15);
+    --danger: #ffb4ab;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+
+    --tok-keyword: #d79bd3;
+    --tok-string: #a9c98a;
+    --tok-number: #e8a56b;
+    --tok-comment: #8d8275;
+    --tok-name: #8fc1e3;
+    --tok-type: #e3c078;
+  }
+
+  .milkdown {
+    --crepe-color-surface: #25211c;
+    --crepe-color-surface-low: #2d2822;
+    --crepe-color-on-surface: #ede0d4;
+    --crepe-color-on-surface-variant: #d3c4b4;
+    --crepe-color-outline: #9c8f80;
+    --crepe-color-primary: #f0bb6e;
+    --crepe-color-secondary: #56442a;
+    --crepe-color-on-secondary: #fbdebc;
+    --crepe-color-inverse: #ede0d4;
+    --crepe-color-on-inverse: #362f27;
+    --crepe-color-inline-code: #f2a98a;
+    --crepe-color-error: #ffb4ab;
+    --crepe-color-hover: #2b261f;
+    --crepe-color-selected: #3f372d;
+    --crepe-color-inline-area: #3f3830;
+
+    --crepe-shadow-1: 0 0 0 1px #3a332b, 0 2px 6px rgba(0, 0, 0, 0.5);
+    --crepe-shadow-2: 0 0 0 1px #3a332b, 0 6px 18px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* ---- Reading typography ---- */
+
+.milkdown .ProseMirror {
+  /* A column of roughly 75 characters, centred, however wide the window is. */
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 56px 72px 30vh;
+  font-family: var(--font-reading);
+  /* Lining figures: version numbers and data read wrong in old-style numerals. */
+  font-variant-numeric: lining-nums;
+}
+
+.milkdown .ProseMirror p {
+  line-height: var(--line);
+}
+
+.milkdown .ProseMirror h1,
+.milkdown .ProseMirror h2,
+.milkdown .ProseMirror h3,
+.milkdown .ProseMirror h4,
+.milkdown .ProseMirror h5,
+.milkdown .ProseMirror h6 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.milkdown .ProseMirror h1 {
+  font-size: 2em;
+  line-height: 1.2;
+  margin-top: 1.4em;
+  margin-bottom: 0.3em;
+}
+
+.milkdown .ProseMirror h2 {
+  font-size: 1.5em;
+  line-height: 1.25;
+  margin-top: 1.5em;
+  margin-bottom: 0.25em;
+}
+
+.milkdown .ProseMirror h3 {
+  font-size: 1.22em;
+  line-height: 1.3;
+  margin-top: 1.4em;
+  margin-bottom: 0.2em;
+}
+
+.milkdown .ProseMirror h4 {
+  font-size: 1.05em;
+  line-height: 1.4;
+  margin-top: 1.3em;
+}
+
+.milkdown .ProseMirror h5 {
+  font-size: 1em;
+  line-height: 1.4;
+  margin-top: 1.2em;
+}
+
+.milkdown .ProseMirror h6 {
+  font-size: 0.9em;
+  line-height: 1.4;
+  margin-top: 1.2em;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.milkdown .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+.milkdown .ProseMirror a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.milkdown .ProseMirror blockquote {
+  padding-left: 24px;
+  color: var(--crepe-color-on-surface-variant);
+}
+
+.milkdown .ProseMirror blockquote::before {
+  width: 3px;
+  background: var(--crepe-color-outline);
+  opacity: 0.5;
+}
+
+/* Tables are data: tabular figures so columns of numbers line up. */
+.milkdown .ProseMirror table {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Crepe pins list markers to a 32px line; follow the body line instead. */
+.milkdown .milkdown-list-item-block li .label-wrapper,
+.milkdown .milkdown-list-item-block li .label-wrapper .label {
+  height: calc(1em * var(--line) + 8px);
+}
+
+.milkdown .milkdown-list-item-block li .label-wrapper {
+  font-family: var(--font-reading);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---- Code blocks: colours come from the tokens above, so they follow light/dark ---- */
+
+.milkdown .milkdown-code-block {
+  border-radius: 6px;
+}
+
+.milkdown .milkdown-code-block .cm-editor .cm-content {
+  caret-color: var(--ink);
+}
+
+.milkdown .milkdown-code-block .cm-editor .cm-cursor {
+  border-left-color: var(--ink);
+}
+
+.milkdown .milkdown-code-block .cm-editor .cm-gutters {
+  color: var(--muted);
+}
+
+.milkdown .milkdown-code-block .cm-editor .cm-activeLine,
+.milkdown .milkdown-code-block .cm-editor .cm-activeLineGutter {
+  background: transparent;
+}
+
+.milkdown .milkdown-code-block .cm-editor .cm-selectionBackground,
+.milkdown .milkdown-code-block .cm-editor.cm-focused .cm-selectionBackground {
+  background: var(--crepe-color-selected);
+}
+
+.milkdown .tok-keyword,
+.milkdown .tok-operatorKeyword,
+.milkdown .tok-atom,
+.milkdown .tok-bool {
+  color: var(--tok-keyword);
+}
+
+.milkdown .tok-string,
+.milkdown .tok-string2,
+.milkdown .tok-inserted {
+  color: var(--tok-string);
+}
+
+.milkdown .tok-number,
+.milkdown .tok-literal,
+.milkdown .tok-escape {
+  color: var(--tok-number);
+}
+
+.milkdown .tok-comment,
+.milkdown .tok-meta {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+
+.milkdown .tok-variableName.tok-definition,
+.milkdown .tok-propertyName,
+.milkdown .tok-macroName,
+.milkdown .tok-labelName,
+.milkdown .tok-link {
+  color: var(--tok-name);
+}
+
+.milkdown .tok-typeName,
+.milkdown .tok-className,
+.milkdown .tok-namespace,
+.milkdown .tok-heading {
+  color: var(--tok-type);
+}
+
+.milkdown .tok-deleted,
+.milkdown .tok-invalid {
+  color: var(--danger);
+}
+
+@media print {
+  .milkdown .ProseMirror {
+    max-width: none;
+    padding: 0;
+  }
+}
