@@ -36,9 +36,11 @@ frontend (Vite) + Milkdown WYSIWYG editor on a unified/remark pipeline. Tested o
 - `docs/` — the static website (GitHub Pages, served from `main` → `/docs`).
 - `src/claude.ts` — pure: thread → prompt (document minus markers, passage, thread), answer JSON
   → `{reply, replacement}`.
-- `src-tauri/src/lib.rs` — commands: `get_argv`, `read_file`, `write_file`, `ask_claude` (runs
+- `src-tauri/src/lib.rs` — commands: `get_argv`, `set_open_path`, `read_file`, `write_file`, `ask_claude` (runs
   the `claude` CLI headless, tools off). Plus a Linux fix that keeps tao's Wayland header-bar
-  label in sync with the window title. Nothing else.
+  label in sync with the window title. Single instance: a second `md-read file.md`
+  is handed to the running process, which raises the window showing that file or opens a new
+  window (labels `w1`, `w2`, …; each window is its own page). Nothing else.
 - `tests/` — vitest. `tests/fixtures/all-constructs.md` is the canonical coverage file.
   `tests/editor.ts` runs real Milkdown headless (jsdom) so the editor → save path is tested.
 

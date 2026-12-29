@@ -48,6 +48,13 @@ let diskContent: string | null = null;
 // "dirty" means "differs from this", not "an update event fired".
 let cleanMarkdown = "";
 
+/** Also tells the app which file this window shows, so a second `md-read file.md` raises it. */
+function setCurrentPath(path: string | null): void {
+  if (path === currentPath) return;
+  currentPath = path;
+  void invoke("set_open_path", { path });
+}
+
 let home: string | null = null;
 let shownTitle = "";
 function updateTitle(): void {
@@ -61,7 +68,7 @@ async function saveTo(path: string): Promise<void> {
   if (!crepe) return;
   const content = normalizeForSave(crepe.getMarkdown());
   await invoke("write_file", { path, content });
-  currentPath = path;
+  setCurrentPath(path);
   diskContent = content;
   cleanMarkdown = crepe.getMarkdown();
   dirty = false;
@@ -114,7 +121,7 @@ async function loadDocument(content: string, path: string | null): Promise<void>
   });
   await crepe.create();
   cleanMarkdown = crepe.getMarkdown();
-  currentPath = path;
+  setCurrentPath(path);
   diskContent = path ? content : null;
   dirty = false;
   updateTitle();
