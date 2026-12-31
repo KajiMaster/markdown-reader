@@ -192,6 +192,43 @@ async fn ask_claude(system: String, prompt: String) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Opens a web or mail link in the user's default application.
+///
+/// On Linux this goes through GTK's launch context instead of the opener plugin. Wayland only
+/// lets another window come to the front when the launching app hands over an activation
+/// token; without one the browser opens the page behind md-read and nothing seems to happen.
+#[tauri::command]
+async fn open_external(window: tauri::WebviewWindow, url: String) -> Result<(), String> {
+    if !["https://", "http://", "mailto:"].iter().any(|scheme| url.starts_with(scheme)) {
+        return Err(format!("refusing to open {url}"));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let (done, result) = std::sync::mpsc::channel();
+        let link = url.clone();
+        let gtk_side = window.clone();
+        window
+            .run_on_main_thread(move || {
+                let _ = done.send(launch_with_focus(&gtk_side, &link));
+            })
+            .map_err(|e| e.to_string())?;
+        if matches!(result.recv(), Ok(Ok(()))) {
+            return Ok(());
+        }
+        // No handler GTK knows about, or no display: fall back to the plain launcher.
+    }
+    let _ = &window;
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+#[cfg(target_os = "linux")]
+fn launch_with_focus(window: &tauri::WebviewWindow, url: &str) -> Result<(), String> {
+    use gtk::prelude::*;
+    let gtk_window = window.gtk_window().map_err(|e| e.to_string())?;
+    let context = gtk_window.display().app_launch_context();
+    gtk::gio::AppInfo::launch_default_for_uri(url, context.as_ref()).map_err(|e| e.to_string())
+}
+
 /// On Wayland, tao draws its own GTK header bar and sets its label once at startup, so later
 /// title changes reach the compositor but not the visible bar. Keep the bar's label in sync.
 #[cfg(target_os = "linux")]
@@ -246,7 +283,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_argv, set_open_path, read_file, write_file, ask_claude])
+        .invoke_handler(tauri::generate_handler![get_argv, set_open_path, open_external, read_file, write_file, ask_claude])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

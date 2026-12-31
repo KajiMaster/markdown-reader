@@ -2,7 +2,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog, save as saveDialog, confirm as confirmDialog } from "@tauri-apps/plugin-dialog";
 import { dirname, homeDir } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { CrepeBuilder } from "@milkdown/crepe/builder";
 import { blockEdit } from "@milkdown/crepe/feature/block-edit";
 import { codeMirror } from "@milkdown/crepe/feature/code-mirror";
@@ -54,6 +53,11 @@ function setCurrentPath(path: string | null): void {
   if (path === currentPath) return;
   currentPath = path;
   void invoke("set_open_path", { path });
+}
+
+/** Opens a web link in the default browser and brings the browser to the front. */
+function openUrl(url: string): Promise<void> {
+  return invoke("open_external", { url });
 }
 
 let home: string | null = null;
