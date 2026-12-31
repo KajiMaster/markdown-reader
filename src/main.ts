@@ -33,6 +33,7 @@ import "@fontsource-variable/literata/wght.css";
 import "@fontsource-variable/literata/wght-italic.css";
 import "./theme.css";
 import { normalizeForSave } from "./md";
+import { applyDocument } from "./reload";
 import { windowTitle } from "./title";
 import { findUpdate, skipVersion, RELEASES_API, RELEASES_PAGE } from "./update";
 import { classifyHref, headingSlugs, htmlAnchorId } from "./links";
@@ -160,11 +161,19 @@ function hideStatus(): void {
   statusBar.hidden = true;
 }
 
+/** Shows the file's new content in place: only what differs is replaced, so nothing flashes. */
 async function reloadFromDisk(content: string): Promise<void> {
-  const scroller = document.querySelector("#editor")!;
-  const top = scroller.scrollTop;
-  await loadDocument(content, currentPath);
-  scroller.scrollTop = top;
+  const view = editorView();
+  if (!crepe || !view) {
+    await loadDocument(content, currentPath);
+    return;
+  }
+  applyDocument(view, crepe.editor.action((ctx) => ctx.get(parserCtx)(content)));
+  cleanMarkdown = crepe.getMarkdown();
+  diskContent = content;
+  dirty = false;
+  updateTitle();
+  refreshComments();
 }
 
 // Poll the open file so edits made elsewhere (Claude Code resolving comments) show up live.

@@ -25,6 +25,8 @@ frontend (Vite) + Milkdown WYSIWYG editor on a unified/remark pipeline. Tested o
   Every save writes `normalizeForSave(editor markdown)`, never Milkdown's raw output.
 - `src/theme.css` — the one theme: light/dark colour tokens (follows the desktop setting), the
   bundled reading font (Literata) and the reading column. `src/styles.css` is app chrome only.
+- `src/reload.ts` — applies a changed file to the live editor as one minimal replace (no editor
+  rebuild), so a disk reload keeps scroll, cursor and undo history and nothing flashes.
 - `src/title.ts` — window title (`● name — ~/dir — md-read`); needs `core:window:allow-set-title`.
 - `src/update.ts` — pure update check: once a day the app reads the public latest-release record
   from GitHub and offers a newer version in the status line. The only network call the app makes.
