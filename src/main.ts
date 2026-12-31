@@ -3,19 +3,44 @@ import { open as openDialog, save as saveDialog, confirm as confirmDialog } from
 import { dirname, homeDir } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Crepe } from "@milkdown/crepe";
+import { CrepeBuilder } from "@milkdown/crepe/builder";
+import { blockEdit } from "@milkdown/crepe/feature/block-edit";
+import { codeMirror } from "@milkdown/crepe/feature/code-mirror";
+import { cursor } from "@milkdown/crepe/feature/cursor";
+import { imageBlock } from "@milkdown/crepe/feature/image-block";
+import { linkTooltip } from "@milkdown/crepe/feature/link-tooltip";
+import { listItem } from "@milkdown/crepe/feature/list-item";
+import { placeholder } from "@milkdown/crepe/feature/placeholder";
+import { table } from "@milkdown/crepe/feature/table";
+import { toolbar } from "@milkdown/crepe/feature/toolbar";
+import { languages } from "@codemirror/language-data";
+import { syntaxHighlighting } from "@codemirror/language";
+import { classHighlighter } from "@lezer/highlight";
 import { editorViewCtx, parserCtx } from "@milkdown/kit/core";
 import { getVersion } from "@tauri-apps/api/app";
-import "@milkdown/crepe/theme/common/style.css";
-import "@milkdown/crepe/theme/classic.css";
+import "@milkdown/crepe/theme/common/prosemirror.css";
+import "@milkdown/crepe/theme/common/reset.css";
+import "@milkdown/crepe/theme/common/block-edit.css";
+import "@milkdown/crepe/theme/common/code-mirror.css";
+import "@milkdown/crepe/theme/common/cursor.css";
+import "@milkdown/crepe/theme/common/image-block.css";
+import "@milkdown/crepe/theme/common/link-tooltip.css";
+import "@milkdown/crepe/theme/common/list-item.css";
+import "@milkdown/crepe/theme/common/placeholder.css";
+import "@milkdown/crepe/theme/common/toolbar.css";
+import "@milkdown/crepe/theme/common/table.css";
+import "@fontsource-variable/literata/wght.css";
+import "@fontsource-variable/literata/wght-italic.css";
+import "./theme.css";
 import { normalizeForSave } from "./md";
 import { windowTitle } from "./title";
+import { findUpdate, skipVersion, RELEASES_API, RELEASES_PAGE } from "./update";
 import { classifyHref, headingSlugs, htmlAnchorId } from "./links";
 import { commentChipView, commentHighlight } from "./comments-editor";
 import { commentAffordance, initComments, openBox, refreshComments, togglePanel } from "./comments-ui";
 
 let currentPath: string | null = null;
-let crepe: Crepe | null = null;
+let crepe: CrepeBuilder | null = null;
 let dirty = false;
 // What the file on disk held when we last read or wrote it; a difference means someone else
 // (e.g. Claude Code answering comments) changed it.
@@ -23,6 +48,13 @@ let diskContent: string | null = null;
 // Editor markdown as of the last load/save. Crepe emits an update right after loading, so
 // "dirty" means "differs from this", not "an update event fired".
 let cleanMarkdown = "";
+
+/** Also tells the app which file this window shows, so a second `md-read file.md` raises it. */
+function setCurrentPath(path: string | null): void {
+  if (path === currentPath) return;
+  currentPath = path;
+  void invoke("set_open_path", { path });
+}
 
 let home: string | null = null;
 let shownTitle = "";
@@ -37,7 +69,7 @@ async function saveTo(path: string): Promise<void> {
   if (!crepe) return;
   const content = normalizeForSave(crepe.getMarkdown());
   await invoke("write_file", { path, content });
-  currentPath = path;
+  setCurrentPath(path);
   diskContent = content;
   cleanMarkdown = crepe.getMarkdown();
   dirty = false;
@@ -67,7 +99,19 @@ async function loadDocument(content: string, path: string | null): Promise<void>
   if (crepe) {
     await crepe.destroy();
   }
-  crepe = new Crepe({ root: "#editor", defaultValue: content });
+  // Crepe's default feature set minus LaTeX: math is out of scope, and the full `Crepe` class
+  // bundles KaTeX whether or not the feature is on.
+  crepe = new CrepeBuilder({ root: "#editor", defaultValue: content })
+    .addFeature(cursor)
+    .addFeature(listItem)
+    .addFeature(linkTooltip)
+    .addFeature(imageBlock)
+    .addFeature(blockEdit)
+    .addFeature(placeholder)
+    .addFeature(toolbar)
+    // Class-based highlighting: theme.css colours the tokens, so code follows light/dark.
+    .addFeature(codeMirror, { theme: syntaxHighlighting(classHighlighter), languages })
+    .addFeature(table);
   crepe.editor.use([commentChipView, commentHighlight, commentAffordance]);
   crepe.on((listener) => {
     listener.markdownUpdated((_ctx, markdown) => {
@@ -78,7 +122,7 @@ async function loadDocument(content: string, path: string | null): Promise<void>
   });
   await crepe.create();
   cleanMarkdown = crepe.getMarkdown();
-  currentPath = path;
+  setCurrentPath(path);
   diskContent = path ? content : null;
   dirty = false;
   updateTitle();
@@ -324,6 +368,26 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+/** Once a day, look up the latest release and offer it in the status line if it is newer. */
+async function announceUpdate(): Promise<void> {
+  const version = await findUpdate({
+    current: await getVersion(),
+    now: Date.now(),
+    storage: localStorage,
+    fetchLatestTag: async () => {
+      const response = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return String((await response.json()).tag_name);
+    },
+  });
+  if (!version) return;
+  showStatus(`md-read ${version} is available.`, [
+    ["Get it", () => void openUrl(RELEASES_PAGE)],
+    ["Skip this version", () => skipVersion(localStorage, version)],
+    ["Later", () => {}],
+  ]);
+}
+
 async function bootstrap(): Promise<void> {
   initZoom();
   home = await homeDir().catch(() => null);
@@ -344,6 +408,10 @@ async function bootstrap(): Promise<void> {
     content = await invoke<string>("read_file", { path: argvPath });
   }
   await loadDocument(content, argvPath);
+  // After the document is up, and never in the way of it.
+  window.setTimeout(() => void announceUpdate().catch(() => {}), 3000);
 }
 
-void bootstrap();
+// The window is created hidden (tauri.conf.json) so it never appears blank; show it once the
+// document is rendered, and also if startup fails, so an error can't leave it invisible.
+void bootstrap().finally(() => getCurrentWindow().show());

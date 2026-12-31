@@ -1,15 +1,85 @@
+use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-#[cfg(target_os = "linux")]
 use tauri::Manager;
 
-/// Returns the path passed on the command line (`md-read /path/file.md`), if any.
+/// The file each window is showing, by window label (`None` = an untitled document). One
+/// process serves every window: a second `md-read file.md` is handed to the running one.
+#[derive(Default)]
+struct OpenPaths(Mutex<HashMap<String, Option<PathBuf>>>);
+
+/// A command-line path made absolute against the directory the command was run from.
+fn absolute(path: &str, cwd: &Path) -> PathBuf {
+    let path = Path::new(path);
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        cwd.join(path)
+    }
+}
+
+/// Symlinks and `..` resolved, so the same file reached two ways compares equal.
+fn canonical(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// Returns the path this window was opened with (`md-read /path/file.md`), if any.
 #[tauri::command]
-fn get_argv() -> Option<String> {
-    std::env::args().nth(1)
+fn get_argv(window: tauri::Window, paths: tauri::State<OpenPaths>) -> Option<String> {
+    let paths = paths.0.lock().unwrap();
+    let path = paths.get(window.label())?.as_ref()?;
+    Some(path.to_string_lossy().into_owned())
+}
+
+/// The page reports the file it now shows (after open, save-as or following a link).
+#[tauri::command]
+fn set_open_path(window: tauri::Window, paths: tauri::State<OpenPaths>, path: Option<String>) {
+    let path = path.map(PathBuf::from);
+    paths.0.lock().unwrap().insert(window.label().to_string(), path);
+}
+
+/// Handles `md-read [file]` run while the app is already open: raise the window that shows
+/// the file, or open a new window for it.
+fn open_from_second_launch(app: &tauri::AppHandle, path: Option<PathBuf>) {
+    if let Some(path) = &path {
+        let wanted = canonical(path);
+        let label = {
+            let paths = app.state::<OpenPaths>();
+            let paths = paths.0.lock().unwrap();
+            paths
+                .iter()
+                .find(|(_, open)| open.as_deref().map(canonical).as_ref() == Some(&wanted))
+                .map(|(label, _)| label.clone())
+        };
+        if let Some(window) = label.and_then(|label| app.get_webview_window(&label)) {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+            return;
+        }
+    }
+
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    let label = format!("w{}", NEXT.fetch_add(1, Ordering::Relaxed));
+    let mut config = app.config().app.windows[0].clone();
+    config.label = label.clone();
+    // Recorded before the window exists, so its page finds the path as soon as it asks.
+    app.state::<OpenPaths>().0.lock().unwrap().insert(label, path);
+    match tauri::WebviewWindowBuilder::from_config(app, &config).and_then(|b| b.build()) {
+        // GTK may only be touched from the main thread.
+        #[cfg(target_os = "linux")]
+        Ok(window) => {
+            let _ = app.run_on_main_thread(move || sync_header_title(&window));
+        }
+        #[cfg(not(target_os = "linux"))]
+        Ok(_) => {}
+        Err(error) => eprintln!("md-read: could not open a window: {error}"),
+    }
 }
 
 #[tauri::command]
@@ -140,10 +210,35 @@ fn sync_header_title(window: &tauri::WebviewWindow) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let first = std::env::args().nth(1).map(|arg| absolute(&arg, &cwd));
     tauri::Builder::default()
+        // Must be the first plugin: a second launch stops here and hands over its arguments.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let path = argv.get(1).map(|arg| absolute(arg, Path::new(&cwd)));
+            let app = app.clone();
+            // Off the callback's thread: building a window inside it can deadlock on Windows.
+            std::thread::spawn(move || open_from_second_launch(&app, path));
+        }))
+        .manage(OpenPaths(Mutex::new(HashMap::from([("main".to_string(), first)]))))
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Destroyed = event {
+                let paths = window.state::<OpenPaths>();
+                paths.0.lock().unwrap().remove(window.label());
+            }
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // The window starts hidden and the page shows it once the document is rendered, so the
+        // plugin must not show it early (or remember "hidden" from a previous run).
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        & !tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                .build(),
+        )
         .setup(|_app| {
             #[cfg(target_os = "linux")]
             if let Some(window) = _app.get_webview_window("main") {
@@ -151,7 +246,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_argv, read_file, write_file, ask_claude])
+        .invoke_handler(tauri::generate_handler![get_argv, set_open_path, read_file, write_file, ask_claude])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

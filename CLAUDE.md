@@ -23,7 +23,11 @@ frontend (Vite) + Milkdown WYSIWYG editor on a unified/remark pipeline. Tested o
   and the tests both use it, so what the tests prove is what the app renders.
 - `src/main.ts` — window bootstrap: read argv path via Tauri command, mount editor, wire save.
   Every save writes `normalizeForSave(editor markdown)`, never Milkdown's raw output.
+- `src/theme.css` — the one theme: light/dark colour tokens (follows the desktop setting), the
+  bundled reading font (Literata) and the reading column. `src/styles.css` is app chrome only.
 - `src/title.ts` — window title (`● name — ~/dir — md-read`); needs `core:window:allow-set-title`.
+- `src/update.ts` — pure update check: once a day the app reads the public latest-release record
+  from GitHub and offers a newer version in the status line. The only network call the app makes.
 - `src/links.ts` — pure link resolution (href classification, relative paths, heading slugs).
   Ctrl/Cmd+Click follows a link; plain click edits.
 - `src/comments.ts` — pure marker syntax (parse/serialize, list, Claude prompt).
@@ -34,9 +38,11 @@ frontend (Vite) + Milkdown WYSIWYG editor on a unified/remark pipeline. Tested o
 - `docs/` — the static website (GitHub Pages, served from `main` → `/docs`).
 - `src/claude.ts` — pure: thread → prompt (document minus markers, passage, thread), answer JSON
   → `{reply, replacement}`.
-- `src-tauri/src/lib.rs` — commands: `get_argv`, `read_file`, `write_file`, `ask_claude` (runs
+- `src-tauri/src/lib.rs` — commands: `get_argv`, `set_open_path`, `read_file`, `write_file`, `ask_claude` (runs
   the `claude` CLI headless, tools off). Plus a Linux fix that keeps tao's Wayland header-bar
-  label in sync with the window title. Nothing else.
+  label in sync with the window title. Single instance: a second `md-read file.md`
+  is handed to the running process, which raises the window showing that file or opens a new
+  window (labels `w1`, `w2`, …; each window is its own page). Nothing else.
 - `tests/` — vitest. `tests/fixtures/all-constructs.md` is the canonical coverage file.
   `tests/editor.ts` runs real Milkdown headless (jsdom) so the editor → save path is tested.
 
