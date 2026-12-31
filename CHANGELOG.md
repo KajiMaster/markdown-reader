@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0
+
+- **Looks like a document.** Text is set in a bundled reading font (Literata) in a centred
+  column, with a calmer heading scale, instead of stretching the full width of the window in
+  whatever font the system fell back to.
+- **Real dark mode.** The editor, code blocks, thread panel and dialogs all follow the desktop's
+  light/dark setting. Before, only the page background went dark. Code blocks are light in light
+  mode instead of always dark. Printing stays light.
+- **One app, many windows.** Running `md-read file.md` while md-read is open no longer starts a
+  second copy. It brings forward the window already showing that file, or opens a new window in
+  the running app. Relative paths work from any directory.
+- **Tells you about new versions.** Once a day md-read checks the latest release on GitHub and
+  offers a newer one in the status line (**Get it**, **Skip this version**, **Later**). This is
+  the only network call the app makes, and it sends nothing about you or your documents.
+- **Starts faster and never blank.** The window appears once the document is rendered. The app
+  ships about a quarter less page code and assets, and launch to document is about 13%
+  quicker in our measurements.
+- **Changed:** `$x$` is no longer rendered as math; it stays as typed. Math was never in scope.
+
 ## 0.7.1
 
 - **No more visible comment tags.** The `💬 c1 · …` and `end c1` lines are gone from the
