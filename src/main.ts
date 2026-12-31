@@ -34,6 +34,7 @@ import "@fontsource-variable/literata/wght-italic.css";
 import "./theme.css";
 import { normalizeForSave } from "./md";
 import { windowTitle } from "./title";
+import { findUpdate, skipVersion, RELEASES_API, RELEASES_PAGE } from "./update";
 import { classifyHref, headingSlugs, htmlAnchorId } from "./links";
 import { commentChipView, commentHighlight } from "./comments-editor";
 import { commentAffordance, initComments, openBox, refreshComments, togglePanel } from "./comments-ui";
@@ -367,6 +368,26 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+/** Once a day, look up the latest release and offer it in the status line if it is newer. */
+async function announceUpdate(): Promise<void> {
+  const version = await findUpdate({
+    current: await getVersion(),
+    now: Date.now(),
+    storage: localStorage,
+    fetchLatestTag: async () => {
+      const response = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return String((await response.json()).tag_name);
+    },
+  });
+  if (!version) return;
+  showStatus(`md-read ${version} is available.`, [
+    ["Get it", () => void openUrl(RELEASES_PAGE)],
+    ["Skip this version", () => skipVersion(localStorage, version)],
+    ["Later", () => {}],
+  ]);
+}
+
 async function bootstrap(): Promise<void> {
   initZoom();
   home = await homeDir().catch(() => null);
@@ -387,6 +408,8 @@ async function bootstrap(): Promise<void> {
     content = await invoke<string>("read_file", { path: argvPath });
   }
   await loadDocument(content, argvPath);
+  // After the document is up, and never in the way of it.
+  window.setTimeout(() => void announceUpdate().catch(() => {}), 3000);
 }
 
 // The window is created hidden (tauri.conf.json) so it never appears blank; show it once the

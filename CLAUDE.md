@@ -26,6 +26,8 @@ frontend (Vite) + Milkdown WYSIWYG editor on a unified/remark pipeline. Tested o
 - `src/theme.css` — the one theme: light/dark colour tokens (follows the desktop setting), the
   bundled reading font (Literata) and the reading column. `src/styles.css` is app chrome only.
 - `src/title.ts` — window title (`● name — ~/dir — md-read`); needs `core:window:allow-set-title`.
+- `src/update.ts` — pure update check: once a day the app reads the public latest-release record
+  from GitHub and offers a newer version in the status line. The only network call the app makes.
 - `src/links.ts` — pure link resolution (href classification, relative paths, heading slugs).
   Ctrl/Cmd+Click follows a link; plain click edits.
 - `src/comments.ts` — pure marker syntax (parse/serialize, list, Claude prompt).
