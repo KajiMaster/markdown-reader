@@ -52,6 +52,25 @@ jobs:
 
       - run: npm ci
 
+      # The release page shows this version's CHANGELOG.md section as its notes.
+      - name: Read release notes from the changelog
+        id: notes
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          NOTES=$(awk -v v="## $VERSION" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md)
+          if [ -z "$NOTES" ]; then
+            echo "CHANGELOG.md has no '## $VERSION' section" >&2
+            exit 1
+          fi
+          {
+            echo "body<<RELEASE_NOTES_EOF"
+            echo "$NOTES"
+            echo
+            echo "Windows and macOS builds are unsigned (no code-signing certificate), so expect a first-run SmartScreen or Gatekeeper warning."
+            echo "RELEASE_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build and publish Tauri bundles
         uses: tauri-apps/tauri-action@v0
         env:
@@ -59,7 +78,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "md-read ${{ github.ref_name }}"
-          releaseBody: "See the commit history for what changed in this release. Windows and macOS builds are unsigned (no code-signing certificate) — expect a first-run SmartScreen/Gatekeeper warning."
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

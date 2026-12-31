@@ -13,6 +13,12 @@ tags. The rendered view is editable in place: <kbd>Ctrl</kbd>+<kbd>S</kbd> saves
 same file, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> saves as. That's the whole app —
 no menus beyond a single toolbar, no vault, no sync, no plugins.
 
+Documents are set in a bundled reading font, in a centred column, and the whole app follows your
+desktop's light or dark setting.
+
+Running `md-read other.md` while md-read is already open doesn't start a second copy: it brings
+forward the window already showing that file, or opens a new window in the running app.
+
 Supports CommonMark + GFM: tables, task lists, strikethrough, autolinks, footnotes. Not in
 scope: Obsidian wikilinks/callouts, math, mermaid, front-matter rendering.
 
@@ -78,6 +84,17 @@ To answer every open thread at once from Claude Code, install the bundled skill 
 ```sh
 mkdir -p ~/.claude/skills && cp -r skills/md-comments ~/.claude/skills/
 ```
+
+## Updates and network use
+
+Once a day md-read looks up the latest release on GitHub. If a newer version exists, a line at
+the bottom of the window offers it: **Get it** opens the download page, **Skip this version**
+hides that version for good, **Later** asks again tomorrow. md-read does not update itself;
+install the new version the same way you installed the first one.
+
+That lookup is the only network request md-read makes on its own. It reads a public page and
+sends nothing about you or your documents. (Claude threads run your own local `claude` CLI, and
+only when you send a message.)
 
 ## Install
 

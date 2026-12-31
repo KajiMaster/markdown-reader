@@ -55,7 +55,9 @@ frontend (Vite) + Milkdown WYSIWYG editor on a unified/remark pipeline. Tested o
 ## Releasing
 Bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`
 (plus the lockfiles), add a `CHANGELOG.md` entry, update the version shown in `docs/index.html`, merge to `main`, then push a `vX.Y.Z` tag.
-`.github/workflows/release.yml` builds and publishes the installers. Update `aur/PKGBUILD`
+`.github/workflows/release.yml` builds and publishes the installers. The release page's notes
+are that version's `CHANGELOG.md` section, and the build fails if the section is missing. Also update
+the README when behaviour changes, and refresh `docs/screenshot.png` when the look changes. Update `aur/PKGBUILD`
 (`pkgver`, checksum) after the release assets exist.
 
 ## Rules for autonomous loops
